@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4F7CFF">
+<title>成绩核算（H5 预览版）</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  button, input { font-family: inherit; }
+  body {
+    background: #E9EBF1;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue",
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #1F2329;
+    font-size: 14px;
+  }
+
+  /* 手机宽度容器：手机上满屏，桌面上居中成"手机"竖条 */
+  .phone {
+    max-width: 420px;
+    min-height: 100vh;
+    margin: 0 auto;
+    background: #F5F6FA;
+    box-shadow: 0 0 0 1px #E0E2E9;
+  }
+
+  /* 顶部导航栏（对应小程序 navigationBar） */
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    height: 44px;
+    padding-top: env(safe-area-inset-top);
+    background: #4F7CFF;
+    color: #FFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(31, 35, 41, 0.08);
+  }
+  .navbar .tag {
+    position: absolute;
+    right: 12px;
+    font-size: 11px;
+    font-weight: 400;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .page { padding: 12px 12px 0; }
+
+  /* 卡片 */
+  .card {
+    background: #FFF;
+    border-radius: 10px;
+    padding: 14px 14px 12px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(31, 35, 41, 0.04);
+  }
+  .card-header { display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+  .card-header .card-title { margin-bottom: 0; }
+  .filled { font-size: 12px; color: #8A9099; }
+  .form-tip { margin-top: 9px; font-size: 11px; color: #A0A6AE; line-height: 1.6; }
+
+  /* 设置表单 */
+  .form-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 0;
+  }
+  .form-row + .form-row { border-top: 1px solid #F0F1F4; }
+  .form-label { font-size: 14px; color: #3C4148; flex-shrink: 0; }
+  .form-field {
+    display: flex;
+    align-items: center;
+    background: #F5F6FA;
+    border-radius: 6px;
+    padding: 0 10px;
+    width: 150px;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .form-field:focus-within {
+    background: #EEF1FF;
+    box-shadow: inset 0 0 0 1.5px #4F7CFF;
+  }
+  .form-input {
+    flex: 1;
+    height: 36px;
+    font-size: 16px;
+    text-align: right;
+    color: #1F2329;
+    border: none;
+    outline: none;
+    background: transparent;
+  }
+  .unit { margin-left: 5px; font-size: 12px; color: #8A9099; flex-shrink: 0; }
+
+  /* 数量步进器 */
+  .stepper { display: flex; align-items: center; }
+  .stepper-btn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 6px;
+    background: #EEF1FF;
+    color: #4F7CFF;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .stepper-btn:active { background: #DDE4FF; }
+  .stepper-input {
+    width: 48px;
+    height: 32px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    outline: none;
+    background: transparent;
+  }
+
+  /* 大题分数行 */
+  .score-row {
+    display: flex;
+    align-items: center;
+    padding: 7px 0;
+  }
+  .score-row + .score-row { border-top: 1px solid #F5F6FA; }
+  .score-label { width: 70px; font-size: 14px; color: #3C4148; flex-shrink: 0; }
+  .score-row.active .score-label { color: #4F7CFF; font-weight: 600; }
+  .score-row.active .score-input { background: #EEF1FF; }
+  .score-input {
+    flex: 1;
+    height: 36px;
+    margin-right: 5px;
+    background: #F5F6FA;
+    border-radius: 6px;
+    padding: 0 10px;
+    font-size: 16px;
+    text-align: right;
+    color: #1F2329;
+    border: none;
+    outline: none;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .score-input:focus {
+    background: #EEF1FF;
+    box-shadow: 0 0 0 1.5px #4F7CFF;
+  }
+  input::placeholder { color: #C3C7CD; }
+
+  .clear-btn {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 9px 0;
+    border: none;
+    border-radius: 6px;
+    background: #F5F6FA;
+    color: #8A9099;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .clear-btn:active { color: #4F7CFF; background: #EEF1FF; }
+
+  .bottom-space { height: 110px; }
+
+  /* 底部固定结果栏 */
+  .result-bar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 420px;
+    background: #FFF;
+    box-shadow: 0 -2px 12px rgba(31, 35, 41, 0.07);
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 10;
+  }
+  .result-left { display: flex; align-items: baseline; margin-right: 15px; flex-shrink: 0; }
+  .result-label { font-size: 13px; color: #8A9099; margin-right: 6px; }
+  .result-num {
+    font-size: 34px;
+    font-weight: 700;
+    color: #4F7CFF;
+    line-height: 1.1;
+    font-family: "DIN Alternate", -apple-system, sans-serif;
+  }
+  .result-num.over, .result-diff.over { color: #E5484D; }
+  .result-right { flex: 1; min-width: 0; }
+  .result-total { font-size: 12px; color: #8A9099; margin-bottom: 3px; }
+  .result-diff { font-size: 13px; color: #4F7CFF; margin-bottom: 6px; min-height: 16px; }
+  .progress-track {
+    height: 5px;
+    border-radius: 3px;
+    background: #EEF0F3;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #7C9BFF, #4F7CFF);
+    transition: width 0.2s ease;
+    width: 0;
+  }
+  .progress-fill.over { background: linear-gradient(90deg, #F0988C, #E5484D); }
+
+  /* 录完最后一题：合计数字脉冲强调 */
+  @keyframes resultPulse {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+  .result-num.pulse { animation: resultPulse 0.55s ease; }
+
+  /* 自测结果输出（仅在 ?selftest=1 时出现） */
+  #selftest-result {
+    margin: 12px;
+    padding: 12px;
+    background: #FFF;
+    border-radius: 10px;
+    font-size: 12px;
+    font-family: Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+    color: #333;
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    成绩核算
+    <span class="tag">H5 预览</span>
+  </div>
+
+  <div class="page">
+    <!-- 试卷设置 -->
+    <div class="card">
+      <div class="card-title">试卷设置</div>
+
+      <div class="form-row">
+        <label class="form-label" for="total">满分总分</label>
+        <div class="form-field">
+          <input id="total" class="form-input" type="text" inputmode="decimal"
+                 autocomplete="off" value="100" placeholder="如 100">
+          <span class="unit">分</span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <span class="form-label">大题数量</span>
+        <div class="stepper">
+          <button class="stepper-btn" id="dec" type="button" aria-label="减少一道大题">-</button>
+          <input id="count" class="stepper-input" type="text" inputmode="numeric"
+                 autocomplete="off" value="6">
+          <button class="stepper-btn" id="inc" type="button" aria-label="增加一道大题">+</button>
+        </div>
+      </div>
+
+      <div class="form-tip">逐题录入：输入分数后停顿一下自动跳下一题；也可点键盘「下一题」立即跳转，最后一题录完自动收起键盘</div>
+    </div>
+
+    <!-- 大题得分 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">大题得分</div>
+        <div class="filled" id="filled">0/6 题</div>
+      </div>
+
+      <div id="rows"></div>
+
+      <button class="clear-btn" id="clear" type="button">清空重录（自动回到第1题）</button>
+    </div>
+
+    <div class="bottom-space"></div>
+  </div>
+
+  <!-- 底部固定结果栏 -->
+  <div class="result-bar">
+    <div class="result-left">
+      <span class="result-label">合计</span>
+      <span class="result-num" id="sum">0</span>
+    </div>
+    <div class="result-right">
+      <div class="result-total" id="totalDisplay">满分 100 分</div>
+      <div class="result-diff" id="diff"></div>
+      <div class="progress-track"><div class="progress-fill" id="fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MAX_QUESTIONS = 50;
+  var DWELL = 800; // 输入停顿多久后自动跳到下一题（毫秒）
+
+  var scores = [];        // 每道大题的原始输入字符串
+  var advanceTimer = null;
+  var pulseTimer = null;
+  var curIdx = -1;        // 当前聚焦的大题下标
+  var activeRowEl = null; // 当前高亮行
+
+  function $(id) { return document.getElementById(id); }
+  var rowsEl = $('rows');
+  var totalInput = $('total');
+  var countInput = $('count');
+  var sumEl = $('sum');
+  var diffEl = $('diff');
+  var totalDisplayEl = $('totalDisplay');
+  var filledEl = $('filled');
+  var fillEl = $('fill');
+
+  /* ---------- 工具函数（与小程序版一致） ---------- */
+
+  function normalizeNumber(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (s === '') return '';
+    var v = parseFloat(s);
+    if (isNaN(v)) return '';
+    var clamped = Math.max(0, v);
+    return String(Math.round(clamped * 100) / 100);
+  }
+
+  function compute() {
+    var sum = 0;
+    var filled = 0;
+    for (var i = 0; i < scores.length; i++) {
+      var s = String(scores[i] == null ? '' : scores[i]).trim();
+      if (s === '') continue;
+      var v = parseFloat(s);
+      if (!isNaN(v)) { sum += v; filled++; }
+    }
+    sum = Math.round(sum * 100) / 100;
+
+    var totalRaw = totalInput.value.trim();
+    var total = totalRaw === '' ? NaN : parseFloat(totalRaw);
+
+    var totalDisplay = '—';
+    var over = false;
+    var diff = '';
+    var progress = 0;
+
+    if (!isNaN(total) && total > 0) {
+      totalDisplay = String(total);
+      var d = Math.round((total - sum) * 100) / 100;
+      if (d > 0) {
+        diff = '距满分还差 ' + d + ' 分';
+      } else if (d < 0) {
+        over = true;
+        diff = '已超出满分 ' + (-d) + ' 分';
+      } else {
+        diff = '恰好达到满分';
+      }
+      progress = Math.min(100, Math.round((sum / total) * 100));
+    }
+
+    sumEl.textContent = sum;
+    sumEl.classList.toggle('over', over);
+    diffEl.textContent = diff;
+    diffEl.classList.toggle('over', over);
+    totalDisplayEl.textContent = '满分 ' + totalDisplay + ' 分';
+    fillEl.style.width = progress + '%';
+    fillEl.classList.toggle('over', over);
+    filledEl.textContent = filled + '/' + scores.length + ' 题';
+  }
+
+  /* ---------- 连续录入核心 ---------- */
+
+  function rowInputs() { return rowsEl.querySelectorAll('.score-input'); }
+
+  function focusIdx(idx, selectAll) {
+    var inputs = rowInputs();
+    if (idx < 0 || idx >= inputs.length) return null;
+    var el = inputs[idx];
+    el.focus();
+    if (selectAll !== false && el.select) el.select(); // 选中已有内容，直接输入即替换
+    try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* 忽略 */ }
+    return el;
+  }
+
+  function clearAdvance() {
+    if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
+  }
+
+  function scheduleAdvance(idx) {
+    clearAdvance();
+    var val = String(scores[idx] == null ? '' : scores[idx]).trim();
+    if (val === '') return; // 空值不自动跳，避免误跳
+    advanceTimer = setTimeout(function () { advanceFrom(idx); }, DWELL);
+  }
+
+  function advanceFrom(idx) {
+    clearAdvance();
+    var inputs = rowInputs();
+    var next = idx + 1;
+    if (next < inputs.length) {
+      focusIdx(next, true);
+    } else {
+      inputs[idx].blur(); // 最后一题：收起键盘
+      pulseResult();
+    }
+  }
+
+  function pulseResult() {
+    sumEl.classList.remove('pulse');
+    void sumEl.offsetWidth; // 强制重排以重新触发动画
+    sumEl.classList.add('pulse');
+    if (pulseTimer) clearTimeout(pulseTimer);
+    pulseTimer = setTimeout(function () { sumEl.classList.remove('pulse'); }, 700);
+  }
+
+  function setActiveRow(idx) {
+    if (activeRowEl) activeRowEl.classList.remove('active');
+    activeRowEl = null;
+    if (idx >= 0) {
+      var rows = rowsEl.querySelectorAll('.score-row');
+      if (rows[idx]) { rows[idx].classList.add('active'); activeRowEl = rows[idx]; }
+    }
+  }
+
+  /* ---------- 行渲染 ---------- */
+
+  function renderRows() {
+    rowsEl.innerHTML = '';
+    activeRowEl = null;
+    curIdx = -1;
+    for (var i = 0; i < scores.length; i++) {
+      var row = document.createElement('div');
+      row.className = 'score-row';
+
+      var label = document.createElement('span');
+      label.className = 'score-label';
+      label.textContent = '第' + (i + 1) + '题';
+
+      var input = document.createElement('input');
+      input.className = 'score-input';
+      input.type = 'text';
+      input.inputMode = 'decimal';
+      input.autocomplete = 'off';
+      input.placeholder = '0';
+      input.value = scores[i];
+      input.setAttribute('enterkeyhint', i === scores.length - 1 ? 'done' : 'next');
+      (function (idx, el) {
+        el.addEventListener('input', function () {
+          scores[idx] = el.value;
+          compute();
+          scheduleAdvance(idx);
+        });
+        el.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.keyCode === 13) {
+            e.preventDefault();
+            advanceFrom(idx);
+          } else if ((e.key === 'Backspace' || e.keyCode === 8) &&
+                     el.value === '' && idx > 0) {
+            // 空值时退格：回到上一题（类似验证码输入的体验）
+            e.preventDefault();
+            focusIdx(idx - 1, true);
+          }
+        });
+        el.addEventListener('focus', function () {
+          clearAdvance();
+          curIdx = idx;
+          setActiveRow(idx);
+        });
+        el.addEventListener('blur', function () {
+          clearAdvance();
+          curIdx = -1;
+          setActiveRow(-1);
+          var v = normalizeNumber(el.value);
+          scores[idx] = v;
+          if (el.value !== v) el.value = v;
+          compute();
+        });
+      })(i, input);
+
+      var unit = document.createElement('span');
+      unit.className = 'unit';
+      unit.textContent = '分';
+
+      row.appendChild(label);
+      row.appendChild(input);
+      row.appendChild(unit);
+      rowsEl.appendChild(row);
+    }
+  }
+
+  function rebuild(force) {
+    var n = parseInt(countInput.value, 10);
+    if (isNaN(n) || n < 1) n = 1;
+    if (n > MAX_QUESTIONS) n = MAX_QUESTIONS;
+    if (force) countInput.value = n;
+
+    var next = [];
+    for (var i = 0; i < n; i++) next.push(scores[i] == null ? '' : scores[i]);
+    scores = next;
+
+    clearAdvance();
+    renderRows();
+    compute();
+  }
+
+  /* ---------- 事件绑定 ---------- */
+
+  totalInput.addEventListener('input', compute);
+  totalInput.addEventListener('blur', function () {
+    totalInput.value = normalizeNumber(totalInput.value);
+    compute();
+  });
+  totalInput.setAttribute('enterkeyhint', 'next');
+  totalInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      countInput.focus();
+      countInput.select();
+    }
+  });
+
+  countInput.setAttribute('enterkeyhint', 'next');
+  countInput.addEventListener('input', function () {
+    var n = parseInt(countInput.value, 10);
+    if (!isNaN(n)) rebuild(false);
+  });
+  countInput.addEventListener('blur', function () { rebuild(true); });
+  countInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      rebuild(true);
+      focusIdx(0, false); // 大题数量确认后，直接开始录第1题
+    }
+  });
+
+  function changeCount(delta) {
+    var n = parseInt(countInput.value, 10);
+    if (isNaN(n)) n = 1;
+    n += delta;
+    if (n < 1) n = 1;
+    if (n > MAX_QUESTIONS) n = MAX_QUESTIONS;
+    countInput.value = n;
+    rebuild(true);
+  }
+  $('inc').addEventListener('click', function () { changeCount(1); });
+  $('dec').addEventListener('click', function () { changeCount(-1); });
+
+  $('clear').addEventListener('click', function () {
+    for (var i = 0; i < scores.length; i++) scores[i] = '';
+    clearAdvance();
+    renderRows();
+    compute();
+    focusIdx(0, false); // 清空后直接从第1题开始（录下一份）
+  });
+
+  /* ---------- 初始化 ---------- */
+
+  rebuild(true);
+  focusIdx(0, false); // 打开页面即可直接开始录入
+
+  /* 测试辅助 */
+  window.__setDwell = function (ms) { DWELL = ms; };
+  window.__cancelAdvance = clearAdvance;
+  window.__curIdx = function () { return curIdx; };
+
+  /* ---------- 自测模式：?selftest=1 ---------- */
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function runSelfTest() {
+    var results = [];
+    function eq(label, actual, expected) {
+      var ok = String(actual) === String(expected);
+      results.push((ok ? 'PASS ' : 'FAIL ') + label + ' => ' + actual +
+        (ok ? '' : '（期望 ' + expected + '）'));
+    }
+    function fire(el, type) { el.dispatchEvent(new Event(type)); }
+    function key(el, k, code) {
+      el.dispatchEvent(new KeyboardEvent('keydown', {
+        key: k, keyCode: code, bubbles: true, cancelable: true
+      }));
+    }
+
+    var P = Promise.resolve();
+    function step(fn) { P = P.then(fn); }
+
+    /* 阶段一：基础计算逻辑（禁用自动跳题） */
+    step(function () {
+      eq('初始聚焦第1题', document.activeElement === rowInputs()[0], true);
+      window.__setDwell(100000);
+      window.__cancelAdvance();
+      rebuild(true);
+      eq('初始生成 6 行', rowInputs().length, 6);
+      eq('初始已填 0/6', filledEl.textContent, '0/6 题');
+
+      var inputs = rowInputs();
+      var vals = ['12', '18', '15', '10', '20', '17'];
+      for (var i = 0; i < inputs.length; i++) {
+        inputs[i].value = vals[i];
+        fire(inputs[i], 'input');
+      }
+      eq('六题合计 = 92', sumEl.textContent, '92');
+      eq('差满分提示', diffEl.textContent, '距满分还差 8 分');
+
+      inputs[5].value = '17.5';
+      fire(inputs[5], 'input');
+      eq('支持小数 92.5', sumEl.textContent, '92.5');
+
+      totalInput.value = '80';
+      fire(totalInput, 'input');
+      eq('超限提示', diffEl.textContent, '已超出满分 12.5 分');
+
+      totalInput.value = '100';
+      fire(totalInput, 'input');
+
+      countInput.value = '8';
+      fire(countInput, 'input');
+      eq('扩到 8 行', rowInputs().length, 8);
+      eq('原分数保留', scores.slice(0, 6).join(','), '12,18,15,10,20,17.5');
+
+      var inp = rowInputs()[6];
+      inp.value = '007'; fire(inp, 'blur'); eq('规范化 007→7', inp.value, '7');
+      inp.value = '-3'; fire(inp, 'blur'); eq('规范化 -3→0', inp.value, '0');
+      inp.value = '1.239'; fire(inp, 'blur'); eq('规范化 1.239→1.24', inp.value, '1.24');
+      inp.value = 'abc'; fire(inp, 'blur'); eq('非法输入置空', inp.value === '', true);
+
+      $('clear').click();
+      eq('清空后合计', sumEl.textContent, '0');
+      return wait(60); // 焦点事件延迟派发，等一拍再断言
+    });
+    step(function () {
+      eq('清空后聚焦第1题', window.__curIdx(), 0);
+
+      countInput.value = '999';
+      fire(countInput, 'blur');
+      eq('数量上限 50', countInput.value, '50');
+      countInput.value = '0';
+      fire(countInput, 'blur');
+      eq('数量下限 1', countInput.value, '1');
+    });
+
+    /* 阶段二：连续录入交互 */
+    step(function () {
+      window.__setDwell(20);
+      window.__cancelAdvance();
+      countInput.value = '6';
+      fire(countInput, 'blur');
+      return wait(80);
+    });
+    step(function () {
+      var inputs = rowInputs();
+      inputs[0].value = '12';
+      fire(inputs[0], 'input');
+      return wait(80);
+    });
+    step(function () {
+      eq('停顿后自动跳到第2题', window.__curIdx(), 1);
+
+      var inputs = rowInputs();
+      inputs[1].value = '18';
+      fire(inputs[1], 'input');
+      key(inputs[1], 'Enter', 13);
+      eq('回车立即跳到第3题', window.__curIdx(), 2);
+
+      // 空值退格：回到上一题
+      var inp = rowInputs()[2];
+      inp.value = '';
+      key(inp, 'Backspace', 8);
+      eq('空值退格回到上一题', window.__curIdx(), 1);
+
+      // 最后一题回车：收键盘 + 合计脉冲
+      var last = rowInputs()[5];
+      last.focus();
+      key(last, 'Enter', 13);
+      eq('最后一题回车后失焦', window.__curIdx(), -1);
+      eq('触发合计脉冲', sumEl.classList.contains('pulse'), true);
+    });
+
+    /* 收尾：恢复演示状态并输出结果 */
+    step(function () {
+      window.__setDwell(100000);
+      window.__cancelAdvance();
+      countInput.value = '6';
+      rebuild(true);
+      var demo = ['12', '18', '15', '10', '20', '17.5'];
+      for (var i = 0; i < demo.length; i++) scores[i] = demo[i];
+      totalInput.value = '100';
+      renderRows();
+      compute();
+      focusIdx(1, true); // 高亮第2题，展示连录中的状态
+
+      var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+      results.push('');
+      results.push(failed === 0 ? '全部通过 ✅' : '存在失败 ❌');
+
+      var pre = document.createElement('pre');
+      pre.id = 'selftest-result';
+      pre.textContent = results.join('\n');
+      document.querySelector('.page').appendChild(pre);
+      document.title = failed === 0 ? 'SELFTEST PASS' : 'SELFTEST FAIL';
+      window.__selftest = results;
+    });
+  }
+
+  if (location.search.indexOf('selftest') >= 0) {
+    runSelfTest();
+  }
+})();
+</script>
+</body>
+</html>
