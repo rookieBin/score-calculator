@@ -92,6 +92,8 @@
   }
   .form-input {
     flex: 1;
+    width: 0;        /* 配合 min-width:0，防止 input 固有宽度撑破容器 */
+    min-width: 0;
     height: 36px;
     font-size: 16px;
     text-align: right;
@@ -101,6 +103,7 @@
     background: transparent;
   }
   .unit { margin-left: 5px; font-size: 12px; color: #8A9099; flex-shrink: 0; }
+  .stepper .unit { margin-left: 10px; }
 
   /* 数量步进器 */
   .stepper { display: flex; align-items: center; }
@@ -139,6 +142,8 @@
   .score-row.active .score-input { background: #EEF1FF; }
   .score-input {
     flex: 1;
+    width: 0;        /* 防止 input 固有宽度撑破行 */
+    min-width: 0;
     height: 36px;
     margin-right: 5px;
     background: #F5F6FA;
@@ -269,7 +274,18 @@
         </div>
       </div>
 
-      <div class="form-tip">逐题录入：输入分数后停顿一下自动跳下一题；也可点键盘「下一题」立即跳转，最后一题录完自动收起键盘</div>
+      <div class="form-row">
+        <span class="form-label">跳题间隔</span>
+        <div class="stepper">
+          <button class="stepper-btn" id="dwellDec" type="button" aria-label="缩短跳题间隔">-</button>
+          <input id="dwell" class="stepper-input" type="text" inputmode="decimal"
+                 autocomplete="off" value="0.4">
+          <button class="stepper-btn" id="dwellInc" type="button" aria-label="加长跳题间隔">+</button>
+          <span class="unit">秒</span>
+        </div>
+      </div>
+
+      <div class="form-tip">逐题录入：输入分数后停顿超过「跳题间隔」自动跳下一题；也可点键盘「下一题」立即跳转，最后一题录完自动收起键盘</div>
     </div>
 
     <!-- 大题得分 -->
@@ -306,7 +322,10 @@
   'use strict';
 
   var MAX_QUESTIONS = 50;
-  var DWELL = 800; // 输入停顿多久后自动跳到下一题（毫秒）
+  var DEFAULT_DWELL_SEC = 0.4; // 停顿多久自动跳到下一题（秒），可在设置里调整
+  var DWELL_MIN = 0.1, DWELL_MAX = 5;
+  var dwellMs = DEFAULT_DWELL_SEC * 1000;
+  var DWELL_KEY = 'scoreCalc.dwellSec';
 
   var scores = [];        // 每道大题的原始输入字符串
   var advanceTimer = null;
@@ -318,6 +337,7 @@
   var rowsEl = $('rows');
   var totalInput = $('total');
   var countInput = $('count');
+  var dwellInput = $('dwell');
   var sumEl = $('sum');
   var diffEl = $('diff');
   var totalDisplayEl = $('totalDisplay');
@@ -400,7 +420,7 @@
     clearAdvance();
     var val = String(scores[idx] == null ? '' : scores[idx]).trim();
     if (val === '') return; // 空值不自动跳，避免误跳
-    advanceTimer = setTimeout(function () { advanceFrom(idx); }, DWELL);
+    advanceTimer = setTimeout(function () { advanceFrom(idx); }, dwellMs);
   }
 
   function advanceFrom(idx) {
@@ -513,6 +533,47 @@
     compute();
   }
 
+  /* ---------- 跳题间隔 ---------- */
+
+  // 规范化：按 0.1 秒取整，限制在 [0.1, 5]
+  function normalizeDwell(raw) {
+    var v = parseFloat(String(raw == null ? '' : raw).trim());
+    if (isNaN(v)) v = DEFAULT_DWELL_SEC;
+    v = Math.round(v * 10) / 10;
+    if (v < DWELL_MIN) v = DWELL_MIN;
+    if (v > DWELL_MAX) v = DWELL_MAX;
+    return String(v);
+  }
+
+  function applyDwell(sec) {
+    var s = normalizeDwell(sec);
+    dwellInput.value = s;
+    dwellMs = parseFloat(s) * 1000;
+    try { localStorage.setItem(DWELL_KEY, s); } catch (e) { /* 隐私模式等忽略 */ }
+  }
+
+  dwellInput.setAttribute('enterkeyhint', 'done');
+  dwellInput.addEventListener('blur', function () { applyDwell(dwellInput.value); });
+  dwellInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      applyDwell(dwellInput.value);
+      dwellInput.blur();
+    }
+  });
+  $('dwellInc').addEventListener('click', function () {
+    applyDwell(parseFloat(dwellInput.value) + 0.1);
+  });
+  $('dwellDec').addEventListener('click', function () {
+    applyDwell(parseFloat(dwellInput.value) - 0.1);
+  });
+
+  (function initDwell() {
+    var saved = null;
+    try { saved = localStorage.getItem(DWELL_KEY); } catch (e) { /* 忽略 */ }
+    applyDwell(saved || DEFAULT_DWELL_SEC);
+  })();
+
   /* ---------- 事件绑定 ---------- */
 
   totalInput.addEventListener('input', compute);
@@ -569,7 +630,8 @@
   focusIdx(0, false); // 打开页面即可直接开始录入
 
   /* 测试辅助 */
-  window.__setDwell = function (ms) { DWELL = ms; };
+  window.__setDwell = function (ms) { dwellMs = ms; };
+  window.__applyDwell = applyDwell;
   window.__cancelAdvance = clearAdvance;
   window.__curIdx = function () { return curIdx; };
 
@@ -602,6 +664,13 @@
       rebuild(true);
       eq('初始生成 6 行', rowInputs().length, 6);
       eq('初始已填 0/6', filledEl.textContent, '0/6 题');
+      eq('默认跳题间隔 0.4 秒', dwellInput.value, '0.4');
+      $('dwellInc').click(); eq('间隔 +0.1 → 0.5', dwellInput.value, '0.5');
+      $('dwellDec').click(); eq('间隔 -0.1 → 0.4', dwellInput.value, '0.4');
+      dwellInput.value = '0.35'; fire(dwellInput, 'blur'); eq('0.35 规范为 0.4', dwellInput.value, '0.4');
+      dwellInput.value = '0'; fire(dwellInput, 'blur'); eq('间隔下限 0.1', dwellInput.value, '0.1');
+      dwellInput.value = '9'; fire(dwellInput, 'blur'); eq('间隔上限 5', dwellInput.value, '5');
+      dwellInput.value = 'abc'; fire(dwellInput, 'blur'); eq('非法间隔回默认 0.4', dwellInput.value, '0.4');
 
       var inputs = rowInputs();
       var vals = ['12', '18', '15', '10', '20', '17'];
@@ -686,9 +755,25 @@
       eq('触发合计脉冲', sumEl.classList.contains('pulse'), true);
     });
 
+    /* 阶段三：通过界面设置间隔后生效 */
+    step(function () {
+      dwellInput.value = '0.1';
+      fire(dwellInput, 'blur');
+      eq('界面设置间隔 0.1 秒', dwellInput.value, '0.1');
+      var inp = rowInputs()[3];
+      inp.focus();
+      inp.value = '15';
+      fire(inp, 'input');
+      return wait(250);
+    });
+    step(function () {
+      eq('按界面间隔自动跳题', window.__curIdx(), 4);
+    });
+
     /* 收尾：恢复演示状态并输出结果 */
     step(function () {
       window.__setDwell(100000);
+      window.__applyDwell('0.4'); // 截图展示默认间隔
       window.__cancelAdvance();
       countInput.value = '6';
       rebuild(true);
@@ -700,6 +785,9 @@
       focusIdx(1, true); // 高亮第2题，展示连录中的状态
 
       var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+      var de = document.documentElement;
+      results.push('诊断：视口宽 ' + window.innerWidth + 'px，页面滚动宽 ' + de.scrollWidth + 'px' +
+        (de.scrollWidth > window.innerWidth ? '（存在横向溢出！）' : '（无横向溢出）'));
       results.push('');
       results.push(failed === 0 ? '全部通过 ✅' : '存在失败 ❌');
 
