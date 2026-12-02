@@ -42,14 +42,34 @@
     font-weight: 600;
     box-shadow: 0 1px 4px rgba(31, 35, 41, 0.08);
   }
-  .navbar .tag {
+  .nav-icon {
     position: absolute;
-    right: 12px;
-    font-size: 11px;
-    font-weight: 400;
-    background: rgba(255, 255, 255, 0.2);
-    padding: 2px 8px;
+    left: 12px;
+    bottom: 4px;
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: #FFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .nav-icon b {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    background: #FFF;
+    color: #4F7CFF;
     border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    min-width: 14px;
+    padding: 0 4px;
+    text-align: center;
   }
 
   .page { padding: 12px 12px 0; }
@@ -230,6 +250,179 @@
   }
   .result-num.pulse { animation: resultPulse 0.55s ease; }
 
+  /* ---------- 历史记录抽屉（仿 iPhone 计算器） ---------- */
+  .mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 19;
+  }
+  .mask.show { opacity: 1; pointer-events: auto; }
+
+  .drawer {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translate(-50%, 100%);
+    width: 100%;
+    max-width: 420px;
+    max-height: 76vh;
+    background: #F5F6FA;
+    border-radius: 16px 16px 0 0;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s ease;
+    z-index: 20;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .drawer.open { transform: translate(-50%, 0); }
+  .drawer-grip {
+    width: 36px;
+    height: 5px;
+    border-radius: 3px;
+    background: #D9DCE1;
+    margin: 8px auto 0;
+    flex-shrink: 0;
+  }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px 6px;
+    flex-shrink: 0;
+  }
+  .drawer-title { font-size: 15px; font-weight: 600; }
+  .drawer-edit {
+    min-width: 56px;
+    border: none;
+    background: transparent;
+    color: #4F7CFF;
+    font-family: inherit;
+    font-size: 15px;
+    padding: 6px 8px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .drawer-edit:disabled { color: #C3C7CD; cursor: default; }
+  .drawer-close {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    border: none;
+    border-radius: 50%;
+    background: #E5E7EC;
+    color: #3C4148;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .drawer-wipe-row { padding: 0 12px 4px; flex-shrink: 0; }
+  .drawer-wipe {
+    border: none;
+    background: transparent;
+    color: #E5484D;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 8px;
+    cursor: pointer;
+  }
+  .drawer-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 14px 16px;
+    flex: 1;
+  }
+  .hist-group { font-size: 13px; color: #8A9099; padding: 12px 8px 6px; }
+  .hist-card { background: #FFF; border-radius: 12px; overflow: hidden; }
+  .hist-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid #F0F1F4;
+    cursor: pointer;
+  }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-item:active { background: #F5F6FA; }
+  .hist-del {
+    display: none;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin-right: 12px;
+    border: none;
+    border-radius: 50%;
+    background: #E5484D;
+    color: #FFF;
+    font-size: 17px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+  }
+  .drawer.editing .hist-del { display: flex; }
+  .hist-text { flex: 1; min-width: 0; }
+  .hist-expr {
+    font-size: 13px;
+    color: #8A9099;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hist-result {
+    font-size: 24px;
+    font-weight: 600;
+    color: #1F2329;
+    line-height: 1.2;
+    margin-top: 2px;
+    font-family: "DIN Alternate", -apple-system, sans-serif;
+  }
+  .hist-result small { font-size: 13px; color: #A0A6AE; font-weight: 400; margin-left: 4px; font-family: inherit; }
+  .hist-empty {
+    text-align: center;
+    color: #A0A6AE;
+    font-size: 13px;
+    padding: 40px 20px;
+    line-height: 1.7;
+    white-space: pre-line;
+  }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 110px;
+    transform: translate(-50%, 16px);
+    background: rgba(31, 35, 41, 0.9);
+    color: #FFF;
+    font-size: 13px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 30;
+    max-width: 86vw;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast button {
+    border: none;
+    background: transparent;
+    color: #8FB0FF;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 4px;
+    cursor: pointer;
+  }
+
   /* 自测结果输出（仅在 ?selftest=1 时出现） */
   #selftest-result {
     margin: 12px;
@@ -246,8 +439,11 @@
 <body>
 <div class="phone">
   <div class="navbar">
+    <button class="nav-icon" id="historyBtn" type="button" aria-label="历史记录">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <b id="historyBadge">0</b>
+    </button>
     成绩核算
-    <span class="tag">H5 预览</span>
   </div>
 
   <div class="page">
@@ -285,7 +481,7 @@
         </div>
       </div>
 
-      <div class="form-tip">逐题录入：输入分数后停顿超过「跳题间隔」自动跳下一题；也可点键盘「下一题」立即跳转，最后一题录完自动收起键盘</div>
+      <div class="form-tip">输入分数后停顿超过「跳题间隔」自动跳下一题；键盘「下一题」立即跳转，最后一题录完自动收键盘。录完一份会自动记入左上角「历史」（仅保存在本机）</div>
     </div>
 
     <!-- 大题得分 -->
@@ -317,6 +513,24 @@
   </div>
 </div>
 
+<!-- 历史记录抽屉（仿 iPhone 计算器） -->
+<div class="mask" id="mask"></div>
+<div class="drawer" id="drawer" role="dialog" aria-label="历史记录">
+  <div class="drawer-grip"></div>
+  <div class="drawer-head">
+    <button class="drawer-edit" id="editBtn" type="button">编辑</button>
+    <div class="drawer-title">历史记录</div>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-wipe-row" id="wipeRow" hidden>
+    <button class="drawer-wipe" id="wipeBtn" type="button">清除全部记录</button>
+  </div>
+  <div class="drawer-body" id="histList"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastAction" type="button" hidden></button></div>
+
 <script>
 (function () {
   'use strict';
@@ -332,6 +546,11 @@
   var pulseTimer = null;
   var curIdx = -1;        // 当前聚焦的大题下标
   var activeRowEl = null; // 当前高亮行
+
+  var HISTORY_KEY = 'scoreCalc.history';
+  var MAX_HISTORY = 500;
+  var sessionId = newSessionId(); // 当前这份成绩的会话 id，历史按它去重、覆盖更新
+  var lastSavedSnap = null;       // 上次写入历史时的快照，内容没变就不重复写
 
   function $(id) { return document.getElementById(id); }
   var rowsEl = $('rows');
@@ -396,6 +615,7 @@
     fillEl.style.width = progress + '%';
     fillEl.classList.toggle('over', over);
     filledEl.textContent = filled + '/' + scores.length + ' 题';
+    maybeSave(filled, sum); // 全部填满则自动存入历史
   }
 
   /* ---------- 连续录入核心 ---------- */
@@ -618,16 +838,243 @@
 
   $('clear').addEventListener('click', function () {
     for (var i = 0; i < scores.length; i++) scores[i] = '';
+    sessionId = newSessionId(); // 开始录下一份
+    lastSavedSnap = null;
     clearAdvance();
     renderRows();
     compute();
     focusIdx(0, false); // 清空后直接从第1题开始（录下一份）
   });
 
+  /* ---------- 历史记录（localStorage，只保存在用户本机；仿 iPhone 计算器） ---------- */
+
+  function newSessionId() {
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function loadHistory() {
+    try {
+      var raw = localStorage.getItem(HISTORY_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (r) { return r && Array.isArray(r.scores); });
+    } catch (e) { return []; }
+  }
+
+  function saveHistory(list) {
+    if (list.length > MAX_HISTORY) list.length = MAX_HISTORY;
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) { /* 存储满/隐私模式：忽略 */ }
+    updateBadge();
+  }
+
+  function clearHistory() { saveHistory([]); }
+
+  function updateBadge() {
+    var n = loadHistory().length;
+    var b = $('historyBadge');
+    b.textContent = n > 99 ? '99+' : String(n);
+    b.style.display = n === 0 ? 'none' : '';
+  }
+
+  // 一份成绩全部题目录满即自动记入历史；同一份（同 sessionId）只占一条，之后修改覆盖更新
+  function maybeSave(filled, sum) {
+    var n = scores.length;
+    if (n === 0 || filled < n) return;
+    var total = totalInput.value.trim();
+    var snap = JSON.stringify([sessionId, total, scores]);
+    if (snap === lastSavedSnap) return;
+    lastSavedSnap = snap;
+
+    var list = loadHistory();
+    var rec = { id: sessionId, time: Date.now(), total: total || '—', scores: scores.slice(), sum: sum };
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === sessionId) { idx = i; break; }
+    }
+    if (idx >= 0) { rec.time = list[idx].time; list[idx] = rec; } else list.unshift(rec);
+    saveHistory(list);
+    if (drawer.classList.contains('open')) renderHistory();
+  }
+
+  function deleteRecord(id) {
+    var list = loadHistory();
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { idx = i; break; }
+    }
+    if (idx < 0) return;
+    var rec = list.splice(idx, 1)[0];
+    saveHistory(list);
+    renderHistory();
+    showToast('已删除 1 条记录', '撤销', function () {
+      var l = loadHistory();
+      l.splice(Math.min(idx, l.length), 0, rec);
+      saveHistory(l);
+      renderHistory();
+    });
+  }
+
+  // 点击一条历史：把这份分数载入录入区继续修改（历史里对应那条会随之更新）
+  function loadRecord(id) {
+    var list = loadHistory(), rec = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) rec = list[i];
+    }
+    if (!rec) return;
+    sessionId = rec.id;
+    totalInput.value = rec.total === '—' ? '' : rec.total;
+    countInput.value = rec.scores.length;
+    scores = rec.scores.slice();
+    lastSavedSnap = null;
+    clearAdvance();
+    renderRows();
+    compute();
+    closeDrawer();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    showToast('已载入这条记录，可继续修改');
+  }
+
+  function groupLabel(ts) {
+    var now = new Date();
+    var dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    if (ts >= dayStart) return '今天';
+    if (ts >= dayStart - 86400000) return '昨天';
+    if (ts >= dayStart - 7 * 86400000) return '过去 7 天';
+    var d = new Date(ts);
+    return d.getFullYear() === now.getFullYear() ? (d.getMonth() + 1) + ' 月' : d.getFullYear() + ' 年';
+  }
+
+  var editing = false;
+
+  function setEditing(on) {
+    editing = !!on && loadHistory().length > 0;
+    drawer.classList.toggle('editing', editing);
+    $('editBtn').textContent = editing ? '完成' : '编辑';
+    $('wipeRow').hidden = !editing;
+  }
+
+  function renderHistory() {
+    var list = loadHistory();
+    var box = $('histList');
+    box.innerHTML = '';
+    $('editBtn').disabled = list.length === 0;
+    if (!list.length) {
+      if (editing) setEditing(false);
+      var e = document.createElement('div');
+      e.className = 'hist-empty';
+      e.textContent = '还没有记录\n录完一份成绩会自动记在这里';
+      box.appendChild(e);
+      return;
+    }
+    var group = null, card = null;
+    list.forEach(function (r) {
+      var label = groupLabel(r.time);
+      if (label !== group) {
+        group = label;
+        var g = document.createElement('div');
+        g.className = 'hist-group';
+        g.textContent = label;
+        box.appendChild(g);
+        card = document.createElement('div');
+        card.className = 'hist-card';
+        box.appendChild(card);
+      }
+      var item = document.createElement('div');
+      item.className = 'hist-item';
+
+      var del = document.createElement('button');
+      del.className = 'hist-del';
+      del.type = 'button';
+      del.textContent = '−';
+      del.setAttribute('aria-label', '删除这条记录');
+      del.addEventListener('click', function (ev) { ev.stopPropagation(); deleteRecord(r.id); });
+
+      var text = document.createElement('div');
+      text.className = 'hist-text';
+      var expr = document.createElement('div');
+      expr.className = 'hist-expr';
+      expr.textContent = r.scores.join('+');
+      var result = document.createElement('div');
+      result.className = 'hist-result';
+      result.textContent = r.sum;
+      var small = document.createElement('small');
+      small.textContent = '/ ' + r.total;
+      result.appendChild(small);
+      text.appendChild(expr);
+      text.appendChild(result);
+
+      item.appendChild(del);
+      item.appendChild(text);
+      item.addEventListener('click', function () { if (!editing) loadRecord(r.id); });
+      card.appendChild(item);
+    });
+  }
+
+  function openDrawer() {
+    setEditing(false);
+    renderHistory();
+    mask.classList.add('show');
+    drawer.classList.add('open');
+  }
+
+  function closeDrawer() {
+    mask.classList.remove('show');
+    drawer.classList.remove('open');
+    setEditing(false);
+  }
+
+  /* ---------- Toast ---------- */
+
+  var toastTimer = null;
+  function showToast(msg, actionText, actionFn) {
+    var t = $('toast'), a = $('toastAction');
+    $('toastMsg').textContent = msg;
+    if (actionText) {
+      a.hidden = false;
+      a.textContent = actionText;
+      a.onclick = function () { hideToast(); actionFn(); };
+    } else {
+      a.hidden = true;
+      a.onclick = null;
+    }
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, actionText ? 5000 : 2200);
+  }
+  function hideToast() {
+    $('toast').classList.remove('show');
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  }
+
+  var mask = $('mask');
+  var drawer = $('drawer');
+  $('historyBtn').addEventListener('click', openDrawer);
+  $('drawerClose').addEventListener('click', closeDrawer);
+  mask.addEventListener('click', closeDrawer);
+  $('editBtn').addEventListener('click', function () { setEditing(!editing); });
+  $('wipeBtn').addEventListener('click', function () {
+    var n = loadHistory().length;
+    if (!n) return;
+    if (window.confirm('确定清除全部 ' + n + ' 条历史记录？此操作不可恢复。')) {
+      saveHistory([]);
+      renderHistory();
+      showToast('已清除全部历史');
+    }
+  });
+
+  /* 测试辅助 */
+  window.__history = {
+    load: loadHistory,
+    clear: clearHistory,
+    open: openDrawer,
+    editing: function () { return editing; }
+  };
+
   /* ---------- 初始化 ---------- */
 
   rebuild(true);
   focusIdx(0, false); // 打开页面即可直接开始录入
+  updateBadge();
 
   /* 测试辅助 */
   window.__setDwell = function (ms) { dwellMs = ms; };
@@ -770,6 +1217,65 @@
       eq('按界面间隔自动跳题', window.__curIdx(), 4);
     });
 
+    /* 阶段四：历史记录（仿计算器） */
+    step(function () {
+      clearHistory();
+      $('clear').click(); // 开始新的一份
+      var inputs = rowInputs();
+      var vals = ['12', '18', '15', '10', '20', '17'];
+      for (var i = 0; i < inputs.length; i++) { inputs[i].value = vals[i]; fire(inputs[i], 'input'); }
+      var h = window.__history.load();
+      eq('录满后自动记入历史', h.length, 1);
+      eq('记录合计 92', h[0].sum, 92);
+      eq('记录算式', h[0].scores.join('+'), '12+18+15+10+20+17');
+      eq('左上角徽标显示 1', $('historyBadge').textContent, '1');
+
+      inputs[5].value = '17.5'; fire(inputs[5], 'input');
+      h = window.__history.load();
+      eq('修改后仍 1 条且合计更新', [h.length, h[0].sum], [1, 92.5]);
+      totalInput.value = '120'; fire(totalInput, 'input');
+      eq('改满分后记录随之更新', window.__history.load()[0].total, '120');
+      totalInput.value = '100'; fire(totalInput, 'input');
+      inputs[0].value = ''; fire(inputs[0], 'input');
+      eq('清掉一题不新增记录', window.__history.load().length, 1);
+      inputs[0].value = '12'; fire(inputs[0], 'input');
+
+      $('clear').click();
+      eq('清空重录后历史保留', window.__history.load().length, 1);
+      inputs = rowInputs();
+      var v2 = ['20', '20', '20', '20', '10', '10'];
+      for (var j = 0; j < inputs.length; j++) { inputs[j].value = v2[j]; fire(inputs[j], 'input'); }
+      h = window.__history.load();
+      eq('第二份 → 2 条，最新在前', [h.length, h[0].sum], [2, 100]);
+
+      window.__history.open();
+      eq('按「今天」分组渲染 2 行', [document.querySelectorAll('.hist-group').length, document.querySelectorAll('.hist-item').length], [1, 2]);
+      eq('首行算式文本', document.querySelector('.hist-expr').textContent, '20+20+20+20+10+10');
+      $('editBtn').click();
+      eq('进入编辑模式', window.__history.editing(), true);
+      document.querySelectorAll('.hist-del')[0].click();
+      eq('编辑模式删除一条', window.__history.load().length, 1);
+      $('toastAction').click();
+      eq('撤销删除恢复 2 条', window.__history.load().length, 2);
+      $('editBtn').click();
+      eq('退出编辑模式', window.__history.editing(), false);
+
+      document.querySelectorAll('.hist-item')[1].click(); // 较早那条（92.5）
+      eq('点击一条载入分数', rowInputs()[5].value, '17.5');
+      eq('载入后抽屉关闭', drawer.classList.contains('open'), false);
+      rowInputs()[0].value = '10'; fire(rowInputs()[0], 'input');
+      h = window.__history.load();
+      eq('修改载入的记录不新增且更新', [h.length, h[1].sum], [2, 90.5]);
+
+      var orig = Storage.prototype.setItem, threw = false;
+      Storage.prototype.setItem = function () { throw new Error('QuotaExceeded'); };
+      try { rowInputs()[1].value = '18.5'; fire(rowInputs()[1], 'input'); } catch (e) { threw = true; }
+      Storage.prototype.setItem = orig;
+      eq('存储写入异常不崩溃', threw, false);
+      rowInputs()[1].value = '18'; fire(rowInputs()[1], 'input');
+      eq('记录数仍为 2', window.__history.load().length, 2);
+    });
+
     /* 收尾：恢复演示状态并输出结果 */
     step(function () {
       window.__setDwell(100000);
@@ -797,6 +1303,7 @@
       document.querySelector('.page').appendChild(pre);
       document.title = failed === 0 ? 'SELFTEST PASS' : 'SELFTEST FAIL';
       window.__selftest = results;
+      if (location.search.indexOf('drawer') >= 0) openDrawer(); // 便于截图
     });
   }
 
